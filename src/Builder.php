@@ -65,10 +65,14 @@ class Builder
 	/**
 	 * Renders a template using Mustache
 	 */
-	public function renderTemplate($path, $template_data)
+	public function renderTemplate($path, $file, $template_data)
 	{
-		$mustache = new \Mustache_Engine();
-		$tpl = $mustache->loadTemplate($this->readFile($path));
+		$loader = new \Mustache_Loader_FilesystemLoader($path);
+		$mustache = new \Mustache_Engine([
+			'loader' => $loader,
+			'partials_loader' => $loader
+		]);
+		$tpl = $mustache->loadTemplate($file);
 		return $tpl->render($template_data);
 	}
 
@@ -84,13 +88,26 @@ class Builder
 
 		if (str_contains($vars['scheme-slug'], '-light')) {
 			$vars['scheme-variant'] = 'light';
+			$vars['scheme-dark'] = '';
+			$vars['variant-template'] = $vars['file'] . '-light';
 		}
 		elseif (str_contains($vars['scheme-slug'], '-dark')) {
 			$vars['scheme-variant'] = 'dark';
+			$vars['scheme-dark'] = '-dark';
+			$vars['variant-template'] = $vars['file'] . '-dark';
 		}
 		else {
 			$color = new Color(str_replace('#', '', $scheme_data['base00']));
-			$vars['scheme-variant'] = ($color->isDark() ? 'dark' : 'light');
+			if ($color->isDark()) {
+				$vars['scheme-variant'] = 'dark';
+				$vars['scheme-dark'] = '-dark';
+				$vars['variant-template'] = $vars['file'] . '-dark';
+			}
+			else {
+				$vars['scheme-variant'] = 'light';
+				$vars['scheme-dark'] = '';
+				$vars['variant-template'] = $vars['file'] . '-light';
+			}
 		}
 
 		$bases = array('00', '01', '02', '03', '04', '05', '06', '07', '08',
@@ -146,14 +163,6 @@ class Builder
 			throw new RuntimeException("plutil: $err");
 		}
 		return $out;
-	}
-
-	/**
-	 * Reads a file
-	 */
-	public function readFile($path)
-	{
-		return file_get_contents($path);
 	}
 
 	/**

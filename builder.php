@@ -114,7 +114,7 @@ switch (@$argv[1]) {
 				try {
 					// PHP can't parse XML which contains escape characters
 					$term_plist = new CFPropertyList();
-					$term_plist->parse(str_replace("\033", "\\033", file_get_contents($argv[2])), CFPropertyList::FORMAT_XML);
+					$term_plist->parse(str_replace("\033", "<<033>>", file_get_contents($argv[2])), CFPropertyList::FORMAT_XML);
 					$custom_plist = true;
 				}
 				catch (CFPropertyList\IOException $ex) {
@@ -136,21 +136,20 @@ switch (@$argv[1]) {
 			$tpl_list = array_intersect_key($tpl_list, array_flip($argv));
 		}
 		foreach ($tpl_list as $tpl_name => $tpl_url) {
-
 			echo "\n-- $tpl_name\n";
-			$tpl_confs = Builder::parse("templates/$tpl_name/templates/config.yaml");
+			$tpl_path = "templates/$tpl_name/templates/";
+			$tpl_confs = Builder::parse($tpl_path . "config.yaml");
 
 			// Loop template files
 			foreach ($tpl_confs as $tpl_file => $tpl_conf) {
-
 				if (@$tpl_conf['color-template'] && @$tpl_conf['plist-template']) {
 					if ($no_plutil) {
-						echo "Skipping $tpl_name/$tpl_file because plutil is not installed\n";
+						echo "Skipping $tpl_file.mustache because plutil is not installed\n";
 						continue;
 					}
 					if (!$custom_plist) {
 						try {
-							$term_plist = new CFPropertyList("templates/$tpl_name/templates/" . $tpl_conf['plist-template']);
+							$term_plist = new CFPropertyList($tpl_path . $tpl_conf['plist-template']);
 						}
 						catch (CFPropertyList\IOException $ex) {
 							printerr("Cannot read PLIST file " . $tpl_conf['plist-template'], 66);
@@ -163,7 +162,7 @@ switch (@$argv[1]) {
 						}
 					}
 					try {
-						$color_plist = new CFPropertyList("templates/$tpl_name/templates/" . $tpl_conf['color-template']);
+						$color_plist = new CFPropertyList($tpl_path . $tpl_conf['color-template']);
 					}
 					catch (CFPropertyList\IOException $ex) {
 						printerr("Cannot read PLIST file " . $tpl_conf['color-template'], 66);
@@ -177,15 +176,19 @@ switch (@$argv[1]) {
 				}
 
 				$file_path = "templates/$tpl_name/" . $tpl_conf['output'];
+				$prefix = (@$tpl_conf['no-prefix'] ? '' : (@$tpl_conf['nice-filename'] ? 'Base16 ' : 'base16-'));
 
 				// Remove all previous output
 				array_map('unlink', glob(
-					"$file_path/" . (@$tpl_conf['no-prefix'] ? '' : (@$tpl_conf['nice-filename'] ? 'Base16 ' : 'base16-')) . '*' . $tpl_conf['extension']
+					"$file_path/" . $prefix . '*' . $tpl_conf['extension']
 				));
+				
+				$tpl_conf['name'] = $tpl_name;
+				$tpl_conf['file'] = $tpl_file;
+				$tpl_conf['themes'] = [];
 
 				// Loop scheme repositories
 				foreach ($sch_list as $sch_name => $sch_url) {
-
 					// Loop scheme files
 					foreach (glob("schemes/$sch_name/*.yaml") as $sch_file) {
 
@@ -193,18 +196,18 @@ switch (@$argv[1]) {
 						$sch_data['url'] = $sch_url;
 						$tpl_data = $builder->buildTemplateData($sch_data, $tpl_conf);
 
-						$file_name = (@$tpl_conf['no-prefix'] ? '' : (@$tpl_conf['nice-filename'] ? 'Base16 ' : 'base16-'))
-							. (@$tpl_conf['nice-filename'] ? $tpl_data['scheme-name'] : $tpl_data['scheme-slug'])
-							. $tpl_conf['extension'];
+						$file_name = $prefix . (@$tpl_conf['nice-filename'] ? $tpl_data['scheme-name'] :
+							$tpl_data['scheme-slug']) . $tpl_conf['extension'];
+						$tpl_data['output-path'] = $tpl_conf['output'] . '/' . $file_name;
 
-						$render = $builder->renderTemplate("templates/$tpl_name/templates/$tpl_file.mustache", $tpl_data);
+						$render = $builder->renderTemplate($tpl_path, $tpl_file, $tpl_data);
 
 						if ($term_plist && $color_plist) {
 							try {
 								$data = Yaml::parse($render);
 							}
 							catch (ParseException $ex) {
-								printerr("Cannot parse YAML data generated from $tpl_name/templates/$tpl_file.mustache", 1);
+								printerr("Cannot parse YAML data generated from $tpl_path$tpl_file.mustache", 1);
 							}
 							try {
 								foreach ($data as $key => $val) {
@@ -234,7 +237,7 @@ switch (@$argv[1]) {
 									}
 								}
 								// Replace octal codes with escape characters
-								$render = str_replace("\\033", "\033", $term_plist->toXML());
+								$render = str_replace("<<033>>", "\033", $term_plist->toXML());
 							}
 							catch (RuntimeException $ex) {
 								printerr($ex->getMessage(), 1);
@@ -245,8 +248,19 @@ switch (@$argv[1]) {
 						}
 						$builder->writeFile($file_path, $file_name, $render);
 
+						if (@$tpl_conf['package-file']) {
+							$tpl_conf['themes'][] = $tpl_data;
+						}
+
 						echo "Built " . $tpl_conf['output'] . "/$file_name\n";
 					}
+				}
+				if (@$tpl_conf['package-file']) {
+					$tpl_conf['themes'][array_key_last($tpl_conf['themes'])]['last'] = true;
+					$render = $builder->renderTemplate($tpl_path, "package", $tpl_conf);
+					$builder->writeFile("templates/$tpl_name", $tpl_conf['package-file'], $render);
+	
+					echo "Built " . $tpl_conf['package-file'] . "\n";
 				}
 				if (!$custom_plist) {
 					$term_plist = null;
