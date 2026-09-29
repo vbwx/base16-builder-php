@@ -117,7 +117,7 @@ switch (@$argv[1]) {
 					$term_plist->parse(str_replace("\033", "<<033>>", file_get_contents($argv[2])), CFPropertyList::FORMAT_XML);
 					$custom_plist = true;
 				}
-				catch (CFPropertyList\IOException $ex) {
+				catch (\CFPropertyList\IOException $ex) {
 					printerr("Cannot read PLIST file " . $argv[2], 66);
 				}
 				catch (Exception $ex) {
@@ -151,7 +151,7 @@ switch (@$argv[1]) {
 						try {
 							$term_plist = new CFPropertyList($tpl_path . $tpl_conf['plist-template']);
 						}
-						catch (CFPropertyList\IOException $ex) {
+						catch (\CFPropertyList\IOException $ex) {
 							printerr("Cannot read PLIST file " . $tpl_conf['plist-template'], 66);
 						}
 						catch (Exception $ex) {
@@ -164,7 +164,7 @@ switch (@$argv[1]) {
 					try {
 						$color_plist = new CFPropertyList($tpl_path . $tpl_conf['color-template']);
 					}
-					catch (CFPropertyList\IOException $ex) {
+					catch (\CFPropertyList\IOException $ex) {
 						printerr("Cannot read PLIST file " . $tpl_conf['color-template'], 66);
 					}
 					catch (Exception $ex) {
@@ -177,15 +177,10 @@ switch (@$argv[1]) {
 
 				$file_path = "templates/$tpl_name/" . $tpl_conf['output'];
 				$prefix = (@$tpl_conf['no-prefix'] ? '' : (@$tpl_conf['nice-filename'] ? 'Base16 ' : 'base16-'));
+				$tpl_conf['themes'] = [];
 
 				// Remove all previous output
-				array_map('unlink', glob(
-					"$file_path/" . $prefix . '*' . $tpl_conf['extension']
-				));
-				
-				$tpl_conf['name'] = $tpl_name;
-				$tpl_conf['file'] = $tpl_file;
-				$tpl_conf['themes'] = [];
+				array_map('unlink', glob("$file_path/" . $prefix . '*' . $tpl_conf['extension']));
 
 				// Loop scheme repositories
 				foreach ($sch_list as $sch_name => $sch_url) {

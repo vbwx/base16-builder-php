@@ -89,54 +89,61 @@ class Builder
 		if (str_contains($vars['scheme-slug'], '-light')) {
 			$vars['scheme-variant'] = 'light';
 			$vars['scheme-dark'] = '';
-			$vars['variant-template'] = $vars['file'] . '-light';
 		}
 		elseif (str_contains($vars['scheme-slug'], '-dark')) {
 			$vars['scheme-variant'] = 'dark';
 			$vars['scheme-dark'] = '-dark';
-			$vars['variant-template'] = $vars['file'] . '-dark';
 		}
 		else {
 			$color = new Color(str_replace('#', '', $scheme_data['base00']));
 			if ($color->isDark()) {
 				$vars['scheme-variant'] = 'dark';
 				$vars['scheme-dark'] = '-dark';
-				$vars['variant-template'] = $vars['file'] . '-dark';
 			}
 			else {
 				$vars['scheme-variant'] = 'light';
 				$vars['scheme-dark'] = '';
-				$vars['variant-template'] = $vars['file'] . '-light';
 			}
 		}
 
-		$bases = array('00', '01', '02', '03', '04', '05', '06', '07', '08',
-			'09', '0A', '0B', '0C', '0D', '0E', '0F');
+		$variants = [
+			'default' => ['00', '01', '02', '03', '04', '05', '06', '07', '08',
+				'09', '0A', '0B', '0C', '0D', '0E', '0F'],
+			'dark' => ['10', '11', '12', '13', '14', '15', '16', '17', '18',
+				'19', '1A', '1B', '1C', '1D', '1E', '1F'],
+			'light' => ['20', '21', '22', '23', '24', '25', '26', '27', '28',
+				'29', '2A', '2B', '2C', '2D', '2E', '2F']
+		];
 
-		foreach ($bases as $base) {
-			$base_key = 'base' . $base;
-			$color = new Color(str_replace('#', '', $scheme_data[$base_key]));
+		foreach ($variants as $variant => $bases) {
+			foreach ($bases as $base) {
+				$base_key = 'base' . $base;
+				$color = new Color(str_replace('#', '', $scheme_data[$base_key]));
+				switch ($variant) {
+					case 'light': $color = $color->lighten(); break;
+					case 'dark':  $color = $color->darken(); break;
+				}
 
-			$vars[$base_key . '-hex'] = $color->getHex();
-			$vars[$base_key . '-hex-bgr'] = substr($color->getHex(), 4, 2) .
-				substr($color->getHex(), 2, 2) . substr($color->getHex(), 0, 2);
-			$vars[$base_key . '-hex-r'] = substr($color->getHex(), 0, 2);
-			$vars[$base_key . '-hex-g'] = substr($color->getHex(), 2, 2);
-			$vars[$base_key . '-hex-b'] = substr($color->getHex(), 4, 2);
-			$vars[$base_key . '-rgb-r'] = $color->getRgb()['R'];
-			$vars[$base_key . '-rgb-g'] = $color->getRgb()['G'];
-			$vars[$base_key . '-rgb-b'] = $color->getRgb()['B'];
-			$vars[$base_key . '-dec-r'] = str_replace(".0000000000", "",
-				number_format($color->getRgb()['R'] / 255, 10));
-			$vars[$base_key . '-dec-g'] = str_replace(".0000000000", "",
-				number_format($color->getRgb()['G'] / 255, 10));
-			$vars[$base_key . '-dec-b'] = str_replace(".0000000000", "",
-				number_format($color->getRgb()['B'] / 255, 10));
-			$vars[$base_key . '-hsl-h'] = $color->getHsl()['H'];
-			$vars[$base_key . '-hsl-s'] = $color->getHsl()['S'];
-			$vars[$base_key . '-hsl-l'] = $color->getHsl()['L'];
+				$vars[$base_key . '-hex'] = $color->getHex();
+				$vars[$base_key . '-hex-bgr'] = substr($color->getHex(), 4, 2) .
+					substr($color->getHex(), 2, 2) . substr($color->getHex(), 0, 2);
+				$vars[$base_key . '-hex-r'] = substr($color->getHex(), 0, 2);
+				$vars[$base_key . '-hex-g'] = substr($color->getHex(), 2, 2);
+				$vars[$base_key . '-hex-b'] = substr($color->getHex(), 4, 2);
+				$vars[$base_key . '-rgb-r'] = $color->getRgb()['R'];
+				$vars[$base_key . '-rgb-g'] = $color->getRgb()['G'];
+				$vars[$base_key . '-rgb-b'] = $color->getRgb()['B'];
+				$vars[$base_key . '-dec-r'] = str_replace(".0000000000", "",
+					number_format($color->getRgb()['R'] / 255, 10));
+				$vars[$base_key . '-dec-g'] = str_replace(".0000000000", "",
+					number_format($color->getRgb()['G'] / 255, 10));
+				$vars[$base_key . '-dec-b'] = str_replace(".0000000000", "",
+					number_format($color->getRgb()['B'] / 255, 10));
+				$vars[$base_key . '-hsl-h'] = $color->getHsl()['H'];
+				$vars[$base_key . '-hsl-s'] = $color->getHsl()['S'];
+				$vars[$base_key . '-hsl-l'] = $color->getHsl()['L'];
+			}
 		}
-
 		return $vars;
 	}
 
@@ -151,7 +158,7 @@ class Builder
 			2 => ['pipe', 'w']
 		], $pipes);
 		if (!is_resource($proc)) {
-			throw new RuntimeException("Cannot execute plutil");
+			throw new \RuntimeException("Cannot execute plutil");
 		}
 		fwrite($pipes[0], $plist->toXML());
 		fclose($pipes[0]);
@@ -160,7 +167,7 @@ class Builder
 		fclose($pipes[1]);
 		fclose($pipes[2]);
 		if (proc_close($proc)) {
-			throw new RuntimeException("plutil: $err");
+			throw new \RuntimeException("plutil: $err");
 		}
 		return $out;
 	}
