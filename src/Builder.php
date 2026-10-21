@@ -119,9 +119,15 @@ class Builder
 			foreach ($bases as $base) {
 				$base_key = 'base' . $base;
 				$color = new Color(str_replace('#', '', $scheme_data[$base_key]));
-				switch ($variant) {
-					case 'light': $color = $color->lighten(); break;
-					case 'dark':  $color = $color->darken(); break;
+				switch ($vars['scheme-variant'].'/'.$variant) {
+					case 'light/light':
+					case 'dark/dark':
+						$color = $color->lighten();
+						break;
+					case 'light/dark':
+					case 'dark/light':
+						$color = $color->darken();
+						break;
 				}
 
 				$vars[$base_key . '-hex'] = $color->getHex();
