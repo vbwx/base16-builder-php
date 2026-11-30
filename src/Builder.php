@@ -122,11 +122,11 @@ class Builder
 				switch ($vars['scheme-variant'].'/'.$variant) {
 					case 'light/light':
 					case 'dark/dark':
-						$color = $color->lighten();
+						$color = new Color($color->lighten(10));
 						break;
 					case 'light/dark':
 					case 'dark/light':
-						$color = $color->darken();
+						$color = new Color($color->darken(10));
 						break;
 				}
 
