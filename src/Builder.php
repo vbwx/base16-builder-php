@@ -117,8 +117,8 @@ class Builder
 
 		foreach ($variants as $variant => $bases) {
 			foreach ($bases as $base) {
-				$base_key = 'base0' . substr($base, -1);
-				$color = new Color(str_replace('#', '', $scheme_data[$base_key]));
+				$base_key = "base$base";
+				$color = new Color(str_replace('#', '', $scheme_data["base0$base[1]"]));
 				switch ($vars['scheme-variant'].'/'.$variant) {
 					case 'light/light':
 					case 'dark/dark':
