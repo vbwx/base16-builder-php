@@ -67,8 +67,8 @@ class Builder
 	 */
 	public function renderTemplate($path, $file, $template_data)
 	{
-		$loader = new \Mustache_Loader_FilesystemLoader($path);
-		$mustache = new \Mustache_Engine([
+		$loader = new \Mustache\Loader\FilesystemLoader($path);
+		$mustache = new \Mustache\Engine([
 			'loader' => $loader,
 			'partials_loader' => $loader
 		]);
