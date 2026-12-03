@@ -176,7 +176,15 @@ switch (@$argv[1]) {
 				}
 
 				$file_path = "templates/$tpl_name/" . $tpl_conf['output'];
-				$prefix = (@$tpl_conf['no-prefix'] ? '' : (@$tpl_conf['nice-filename'] ? 'Base16 ' : 'base16-'));
+				$prefix = (@$tpl_conf['no-prefix'] ? '' : (@$tpl_conf['prefix'] ? $tpl_conf['prefix'] : 'Base16'));
+				if ($prefix) {
+					if (@$tpl_conf['nice-filename']) {
+						$prefix .= ' ';
+					}
+					else {
+						$prefix = strtolower($prefix).'-';
+					}
+				}
 				$tpl_conf['themes'] = [];
 
 				// Remove all previous output
